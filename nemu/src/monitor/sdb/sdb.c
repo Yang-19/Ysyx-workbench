@@ -17,9 +17,18 @@
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
 #include "sdb.h"
-
+#include "common.h"
+#include "utils.h"
+#include <memory/paddr.h>
+#include <memory/vaddr.h>
 static int is_batch_mode = false;
+ word_t vaddr_read(paddr_t addr, int len); 
+
+
 
 void init_regex();
 void init_wp_pool();
@@ -49,8 +58,68 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
+	nemu_state.state=NEMU_END;
   return -1;
 }
+
+static int cmd_si(char *args){
+	int steps =1;
+	if (args != NULL) {
+	steps = atoi(args);
+	
+	}
+
+	if (steps<=0){
+   printf("Wrong number of steps");
+	}
+
+	cpu_exec(steps);
+return 0;
+}
+
+
+static int cmd_info(char *args) {
+    if (args == NULL) {
+        printf("Please enter options:\n");
+        printf("r: Register information\n");
+        printf("w: Watchpoint information\n");
+        return 0;
+    }
+
+    if (strcmp(args, "r") == 0) {
+        isa_reg_display();
+    }
+    else if (strcmp(args, "w") == 0) {
+        // TODO: watchpoint_display();
+    }
+    else {
+        printf("Unknown option: %s\n", args);
+    }
+
+    return 0;
+}
+
+static int cmd_scan(char * args){
+  if (args == NULL){
+	printf("Please enter a valid expression");
+	return 0;
+	}
+ char *n = strtok(args, " ");
+ char *addr = strtok(NULL, " ");
+ // NULL means stop at first string, 16 means hex
+ int count = strtoull(n, NULL , 10);
+ vaddr_t address = strtoull(addr, NULL, 16);
+for (int i=0; i < count; i++){
+word_t res = vaddr_read(address, 4);
+printf(FMT_WORD ":\t" FMT_WORD "\n", address, res);
+address += 4;
+}
+
+
+return 0;
+}
+
+
 
 static int cmd_help(char *args);
 
@@ -62,6 +131,9 @@ static struct {
   { "help", "Display information about all supported commands", cmd_help },
   { "c", "Continue the execution of the program", cmd_c },
   { "q", "Exit NEMU", cmd_q },
+	{"si","execute instructions in single step",cmd_si},
+	{"info","Print register(r)/watchpoint(w) information",cmd_info},
+	{"x","Scan memory based on expression",cmd_scan},
 
   /* TODO: Add more commands */
 
