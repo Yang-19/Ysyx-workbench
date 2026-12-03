@@ -24,7 +24,7 @@
 #include <stdio.h>
 
 enum {
-	TK_NOTYPE = 256, TK_EQ, TK_NUM, 
+	TK_NOTYPE = 256, TK_EQ, TK_NUM, TK_NEG, 
 	/* TODO: Add more token types */
 
 };
@@ -179,14 +179,21 @@ static Token*find_main_operator(Token *p, Token*q){
 		int depth = left_paren - right_paren;
 		if (depth == 0 &&
 				(ptr->type == '+' || ptr->type == '-' ||
-				 ptr->type == '*' || ptr->type == '/')){
+				 ptr->type == '*' || ptr->type == '/' 
+				 || ptr->type == TK_NEG)){
 			if (ptr->type == '+' || ptr->type == '-') {
 				priority = 1;
 			}
-			else {
+			else if (ptr->type == '*' || ptr->type == '/') {
 				priority = 2;
 			}
-			if (priority <= min_priority) {
+			else {
+				priority =3 ;
+			}
+			// check for additional cases
+			if (main_op == NULL ||
+					priority < min_priority ||
+					(priority == min_priority && ptr->type != TK_NEG)) {
 				min_priority = priority;
 				main_op = ptr;
 			}
@@ -222,7 +229,21 @@ word_t eval (Token *p, Token *q){
 	}
 	else {
 		main_op = find_main_operator(p, q);
-		if (main_op == NULL || main_op == p || main_op == q) {
+		if (main_op == NULL || main_op == q) {
+			printf("Invalid expression\n");
+			return 0;
+		}
+
+		if (main_op->type == TK_NEG) {
+			if (main_op != p) {
+				printf("Invalid expression\n");
+				return 0;
+			}
+
+			return -eval(main_op + 1, q);
+		}
+
+		if (main_op == p) {
 			printf("Invalid expression\n");
 			return 0;
 		}
@@ -238,6 +259,26 @@ word_t eval (Token *p, Token *q){
 		}
 	}
 }
+//check for negative inputs
+void Check_negative (void){
+
+	for (int i = 0; i < nr_token; i++) {
+		if (tokens[i].type == '-' && i == 0) {
+			tokens[i].type = TK_NEG;
+		}
+		else if(tokens[i].type == '-' && 
+				( tokens[i-1].type == '+' ||
+					tokens[i-1].type == '*' ||
+					tokens[i-1].type == '/' ||
+					tokens[i-1].type == '(' ||
+					tokens[i-1].type == '-' ||
+					tokens[i-1].type == TK_NEG) 
+				) {
+			tokens[i].type = TK_NEG;
+		}
+	}
+}
+
 word_t expr(char *e, bool *success) {
 	*success = true;
 	if (!make_token(e)) {
@@ -248,7 +289,7 @@ word_t expr(char *e, bool *success) {
 		*success = false;
 		return 0;
 	}
-
+	Check_negative();
 	Token *p = &tokens[0];
 	Token *q = &tokens[nr_token - 1];
 
