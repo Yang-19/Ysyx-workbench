@@ -22,7 +22,7 @@
 #include <regex.h>
 #include <stdbool.h>
 #include <stdio.h>
-
+#define MAX_TOKENS 4096
 enum {
 	TK_NOTYPE = 256, TK_EQ, TK_NUM, TK_NEG, 
 	/* TODO: Add more token types */
@@ -46,7 +46,7 @@ static struct rule {
 	{"/" , '/' },			  //Division
 	{"\\(", '('},	      //left paranthesis
 	{"\\)", ')'},			  //right paranthesis
-	{"[0-9]+",  TK_NUM}, //NUmber from 0-9
+	{"[0-9]+u?",  TK_NUM}, //NUmber from 0-9
 };
 
 #define NR_REGEX ARRLEN(rules)
@@ -75,7 +75,7 @@ typedef struct token {
 	char str[32];
 } Token;
 
-static Token tokens[32] __attribute__((used)) = {};
+static Token tokens[MAX_TOKENS] __attribute__((used)) = {};
 static int nr_token __attribute__((used))  = 0;
 
 static bool make_token(char *e) {
@@ -92,8 +92,8 @@ static bool make_token(char *e) {
 				char *substr_start = e + position;
 				int substr_len = pmatch.rm_eo;
 
-				Log("match rules[%d] = \"%s\" at position %d with len %d: %.*s",
-						i, rules[i].regex, position, substr_len, substr_len, substr_start);
+			//	Log("match rules[%d] = \"%s\" at position %d with len %d: %.*s",
+					//	i, rules[i].regex, position, substr_len, substr_len, substr_start);
 
 				position += substr_len;
 				//to fill in the token type and str if its numbers
@@ -254,7 +254,11 @@ word_t eval (Token *p, Token *q){
 			case '+': return val1+ val2;
 			case '-': return val1-val2;
 			case '*': return val1 * val2;
-			case '/': return val1 / val2;
+			case '/':
+			if (val2==0){
+			printf ("Error : division by zero\n");
+			}				 
+			return val1 / val2;
 			default: assert (0);
 		}
 	}
