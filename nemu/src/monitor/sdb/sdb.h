@@ -19,5 +19,8 @@
 #include <common.h>
 
 word_t expr(char *e, bool *success);
-
+void create_watchpoint(char *args);
+void display_watchpoints(void);
+void delete_watchpoint(int no);
+bool check_watchpoints(void);
 #endif
