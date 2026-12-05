@@ -80,7 +80,6 @@ static void gen_rand_expr(int depth) {
 	switch (choose(4)) {
 		case 0:
 			gen_num();
-		FILE *fp = fopen("/tmp/.code.c", "w");
 			break;
 
 		case 1:
@@ -123,7 +122,7 @@ int main(int argc, char *argv[]) {
 		// Reset the buffer and overflow flag
 		buf[0] = '\0';
 		overflow = false;
-		FILE *fp = fopen("/tmp/.code.c", "w");
+		FILE *fp ;
 
 		gen_rand_expr(0);
 
