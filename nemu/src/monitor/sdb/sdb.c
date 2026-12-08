@@ -47,7 +47,6 @@ static char* rl_gets() {
 	if (line_read && *line_read) {
 		add_history(line_read);
 	}
-
 	return line_read;
 }
 
@@ -58,7 +57,7 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
-	nemu_state.state=NEMU_END;
+	nemu_state.state=NEMU_QUIT;
 	return -1;
 }
 
@@ -105,10 +104,15 @@ static int cmd_scan(char * args){
 		return 0;
 	}
 	char *n = strtok(args, " ");
-	char *addr = strtok(NULL, " ");
+	char *addr = strtok(NULL, "");
+	if (n == NULL || addr == NULL) {
+		printf("Usage: x N EXPR\n");
+		return 0;
+	}
 	// NULL means stop at first string, 16 means hex
 	int count = strtoull(n, NULL , 10);
-	vaddr_t address = strtoull(addr, NULL, 16);
+	bool success = true;
+	vaddr_t address = expr(addr, &success);	
 	for (int i=0; i < count; i++){
 		word_t res = vaddr_read(address, 4);
 		printf(FMT_WORD ":\t" FMT_WORD "\n", address, res);
@@ -120,8 +124,8 @@ static int cmd_scan(char * args){
 }
 
 static int cmd_w(char *args) {
-    create_watchpoint(args);
-    return 0;
+	create_watchpoint(args);
+	return 0;
 }
 
 static int cmd_help(char *args);
@@ -146,28 +150,32 @@ static struct {
 #define NR_CMD ARRLEN(cmd_table)
 
 static int cmd_help(char *args) {
-	/* extract the first argument */
-	char *arg = strtok(NULL, " ");
-	int i;
+    /* extract the first argument */
+    char *arg = strtok(NULL, " ");
+    int i;
 
-	if (arg == NULL) {
-		/* no argument given */
-		for (i = 0; i < NR_CMD; i ++) {
-			printf("%s - %s\n", cmd_table[i].name, cmd_table[i].description);
-		}
-	}
-	else {
-		for (i = 0; i < NR_CMD; i ++) {
-			if (strcmp(arg, cmd_table[i].name) == 0) {
-				printf("%s - %s\n", cmd_table[i].name, cmd_table[i].description);
-				return 0;
-			}
-		}
-		printf("Unknown command '%s'\n", arg);
-	}
-	return 0;
+    if (arg == NULL) {
+        /* no argument given */
+        for (i = 0; i < NR_CMD; i++) {
+            printf("%s - %s\n",
+                   cmd_table[i].name,
+                   cmd_table[i].description);
+        }
+    }
+    else {
+        for (i = 0; i < NR_CMD; i++) {
+            if (strcmp(arg, cmd_table[i].name) == 0) {
+                printf("%s - %s\n",
+                       cmd_table[i].name,
+                       cmd_table[i].description);
+                return 0;
+            }
+        }
+        printf("Unknown command '%s'\n", arg);
+    }
+
+    return 0;
 }
-
 void sdb_set_batch_mode() {
 	is_batch_mode = true;
 }
