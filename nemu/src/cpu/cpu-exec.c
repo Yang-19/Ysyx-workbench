@@ -17,7 +17,44 @@
 #include <cpu/decode.h>
 #include <cpu/difftest.h>
 #include <locale.h>
+#ifdef CONFIG_ITRACE
 
+#define RINGBUF_SIZE 16
+
+static char ringbuf[RINGBUF_SIZE][sizeof(((Decode *)0)->logbuf)];
+static int write_idx = 0;
+static int count = 0;
+
+#endif
+#ifdef CONFIG_ITRACE
+
+static void ringbuf_push(const char *instruction) {
+    snprintf(ringbuf[write_idx],
+             sizeof(ringbuf[write_idx]),
+             "%s", instruction);
+
+    write_idx = (write_idx + 1) % RINGBUF_SIZE;
+
+    if (count < RINGBUF_SIZE) {
+        count++;
+    }
+}
+
+void ringbuf_display(void) {
+    printf("\nInstruction Ring Buffer:\n");
+
+    int latest = (write_idx + RINGBUF_SIZE - 1) % RINGBUF_SIZE;
+
+    for (int i = 0; i < count; i++) {
+        if (i == latest) {
+            printf(" --> %s\n", ringbuf[i]);
+        } else {
+            printf("     %s\n", ringbuf[i]);
+        }
+    }
+}
+
+#endif
 /* The assembly code of instructions executed is only output to the screen
  * when the number of instructions executed is less than this value.
  * This is useful when you use the `si' command.
@@ -33,16 +70,26 @@ bool check_watchpoints(void);
 void device_update();
 
 static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
+
+    IFDEF(CONFIG_ITRACE, ringbuf_push(_this->logbuf));
+
 #ifdef CONFIG_ITRACE_COND
-	if (ITRACE_COND) { log_write("%s\n", _this->logbuf); }
+    if (ITRACE_COND) {
+        log_write("%s\n", _this->logbuf);
+    }
 #endif
-	if (g_print_step) { IFDEF(CONFIG_ITRACE, puts(_this->logbuf)); }
-	IFDEF(CONFIG_DIFFTEST, difftest_step(_this->pc, dnpc));
-	if (nemu_state.state == NEMU_RUNNING) {
-		if (check_watchpoints()) {
-			nemu_state.state = NEMU_STOP;
-		}
-	}
+
+    if (g_print_step) {
+        IFDEF(CONFIG_ITRACE, puts(_this->logbuf));
+    }
+
+    IFDEF(CONFIG_DIFFTEST, difftest_step(_this->pc, dnpc));
+
+    if (nemu_state.state == NEMU_RUNNING) {
+        if (check_watchpoints()) {
+            nemu_state.state = NEMU_STOP;
+        }
+    }
 }
 
 
@@ -96,12 +143,12 @@ static void exec_once(Decode *s, vaddr_t pc) {
 		if (g_timer > 0) Log("simulation frequency = " NUMBERIC_FMT " inst/s", g_nr_guest_inst * 1000000 / g_timer);
 		else Log("Finish running in less than 1 us and can not calculate the simulation frequency");
 	}
+void assert_fail_msg() {
+    IFDEF(CONFIG_ITRACE, ringbuf_display());
 
-	void assert_fail_msg() {
-		isa_reg_display();
-		statistic();
-	}
-
+    isa_reg_display();
+    statistic();
+}
 	/* Simulate how the CPU works. */
 	void cpu_exec(uint64_t n) {
 		g_print_step = (n < MAX_INST_TO_PRINT);
