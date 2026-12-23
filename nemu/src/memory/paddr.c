@@ -23,7 +23,29 @@ static uint8_t *pmem = NULL;
 #else // CONFIG_PMEM_GARRAY
 static uint8_t pmem[CONFIG_MSIZE] PG_ALIGN = {}; 
 #endif
+#ifdef CONFIG_MTRACE
 
+static void mtrace_read(paddr_t addr, int len, word_t data) {
+    if (addr >= CONFIG_MTRACE_START &&
+        addr <= CONFIG_MTRACE_END) {
+
+        printf("[MTRACE] READ  addr=" FMT_PADDR
+               " len=%d data=" FMT_WORD "\n",
+               addr, len, data);
+    }
+}
+
+static void mtrace_write(paddr_t addr, int len, word_t data) {
+    if (addr >= CONFIG_MTRACE_START &&
+        addr <= CONFIG_MTRACE_END) {
+
+        printf("[MTRACE] WRITE addr=" FMT_PADDR
+               " len=%d data=" FMT_WORD "\n",
+               addr, len, data);
+    }
+}
+
+#endif
 uint8_t* guest_to_host(paddr_t paddr) { return pmem + paddr - CONFIG_MBASE; }
 paddr_t host_to_guest(uint8_t *haddr) { return haddr - pmem + CONFIG_MBASE; }
 
@@ -51,14 +73,30 @@ void init_mem() {
 }
 
 word_t paddr_read(paddr_t addr, int len) {
-  if (likely(in_pmem(addr))) return pmem_read(addr, len);
-  IFDEF(CONFIG_DEVICE, return mmio_read(addr, len));
-  out_of_bound(addr);
-  return 0;
+    if (likely(in_pmem(addr))) {
+        word_t data = pmem_read(addr, len);
+
+        IFDEF(CONFIG_MTRACE, mtrace_read(addr, len, data));
+
+        return data;
+    }
+
+    IFDEF(CONFIG_DEVICE, return mmio_read(addr, len));
+
+    out_of_bound(addr);
+    return 0;
 }
 
 void paddr_write(paddr_t addr, int len, word_t data) {
-  if (likely(in_pmem(addr))) { pmem_write(addr, len, data); return; }
-  IFDEF(CONFIG_DEVICE, mmio_write(addr, len, data); return);
-  out_of_bound(addr);
+    if (likely(in_pmem(addr))) {
+
+        IFDEF(CONFIG_MTRACE, mtrace_write(addr, len, data));
+
+        pmem_write(addr, len, data);
+        return;
+    }
+
+    IFDEF(CONFIG_DEVICE, mmio_write(addr, len, data); return);
+
+    out_of_bound(addr);
 }

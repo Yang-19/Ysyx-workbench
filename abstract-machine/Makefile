@@ -57,7 +57,7 @@ ARCHIVE   = $(WORK_DIR)/build/$(NAME)-$(ARCH).a
 
 ### Ramdisk generator
 ifneq ($(MAKECMDGOALS),archive)
-ifdef diskfilelist
+ifdef diskfilelistCROSS_COMPILE
 RAMDISK_SRC = $(WORK_DIR)/build/$(NAME).ramdisk.c
 $(RAMDISK_SRC): $(diskfilelist)
 	python $(AM_HOME)/tools/gen-ramdisk.py $@ $^
