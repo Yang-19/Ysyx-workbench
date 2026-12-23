@@ -13,6 +13,7 @@ AM_SRCS := native/trm.c \
            native/ioe/disk.c \
 
 CFLAGS  += -fpie $(shell sdl2-config --cflags)
+CFLAGS += -g -O0
 ASFLAGS += -fpie -pie
 comma = ,
 LDFLAGS_CXX = $(addprefix -Wl$(comma), $(LDFLAGS)) -pie -ldl $(shell sdl2-config --libs)
