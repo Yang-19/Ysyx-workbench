@@ -43,6 +43,7 @@ typedef struct {
 	int valid_entry;
 	int index_next;
 }ring_buffer ;
+#ifdef CONFIG_ITRACE
 
 static ring_buffer iringbuf = {0};
 
@@ -87,7 +88,7 @@ printf("valid_entry = %d\n", iringbuf.valid_entry);
 		}
 	}
 }
-
+#endif
 static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #ifdef CONFIG_ITRACE_COND
 	if (ITRACE_COND) {
