@@ -1,7 +1,6 @@
+#include <am.h>
 #include <klib.h>
-#include <stddef.h>
-#include <stdio.h>
-#include <stdint.h>
+#include <klib-macros.h>
 #if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
 
 size_t strlen(const char *s) {
