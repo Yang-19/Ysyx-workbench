@@ -18,33 +18,33 @@ int abs(int x) {
 }
 
 #define def_strtoXXX(type, name) \
-  type name(const char *nptr, char **endptr, int base) { \
-    type x = 0; \
-    while (isspace(*nptr)) { nptr++; } \
-    int sign = 1; \
-    if (*nptr == '-') { \
-      sign = -1; \
-      nptr++; \
-    } else if (*nptr == '+') { \
-      nptr++; \
-    } \
-    if (base == 0) { \
-      base = (nptr[0] != '0') ? 10 : (tolower(nptr[1]) == 'x' ? 16 : 8); \
-    } \
-    if ((base == 16) && (nptr[0] == '0' && tolower(nptr[1]) == 'x')) { \
-      nptr += 2; \
-    } \
-    while (isalnum(*nptr)) { \
-      int d = isalpha(*nptr) ? tolower(*nptr) - 'a' + 10 : *nptr - '0'; \
-      if (d >= base) break; \
-      x = x * base + d; \
-      nptr++; \
-    } \
-    if (endptr) { \
-      *(const char **)endptr = nptr; \
-    } \
-    return sign == -1 ? -x : x; \
-  }
+	type name(const char *nptr, char **endptr, int base) { \
+		type x = 0; \
+		while (isspace(*nptr)) { nptr++; } \
+		int sign = 1; \
+		if (*nptr == '-') { \
+			sign = -1; \
+			nptr++; \
+		} else if (*nptr == '+') { \
+			nptr++; \
+		} \
+		if (base == 0) { \
+			base = (nptr[0] != '0') ? 10 : (tolower(nptr[1]) == 'x' ? 16 : 8); \
+		} \
+		if ((base == 16) && (nptr[0] == '0' && tolower(nptr[1]) == 'x')) { \
+			nptr += 2; \
+		} \
+		while (isalnum(*nptr)) { \
+			int d = isalpha(*nptr) ? tolower(*nptr) - 'a' + 10 : *nptr - '0'; \
+			if (d >= base) break; \
+			x = x * base + d; \
+			nptr++; \
+		} \
+		if (endptr) { \
+			*(const char **)endptr = nptr; \
+		} \
+		return sign == -1 ? -x : x; \
+	}
 	def_strtoXXX(long, strtol)
 	def_strtoXXX(unsigned long, strtoul)
 	def_strtoXXX(long long, strtoll)
@@ -61,7 +61,26 @@ void *malloc(size_t size) {
 #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
 	panic("Not implemented");
 #endif
-	return NULL;
+	static uintptr_t addr = 0;
+
+	if (addr == 0) {
+		addr = (uintptr_t)heap.start;
+	}
+
+	// Align the address to 8 bytes
+	addr = (addr + 7) & ~(uintptr_t)7;
+
+	// Check available memory
+	if (addr > (uintptr_t)heap.end ||
+			size > (uintptr_t)heap.end - addr) {
+		return NULL;
+	}
+
+	void *ret = (void *)addr;
+
+	addr += size;
+
+	return ret;
 }
 
 void *calloc(size_t nmemb, size_t size) {
@@ -84,6 +103,7 @@ void *realloc(void *ptr, size_t size) {
 }
 
 void free(void *ptr) {
+	(void) ptr;
 }
 
 void exit(int status) {
