@@ -57,7 +57,7 @@ ARCHIVE   = $(WORK_DIR)/build/$(NAME)-$(ARCH).a
 
 ### Ramdisk generator
 ifneq ($(MAKECMDGOALS),archive)
-ifdef diskfilelist
+ifdef diskfilelistCROSS_COMPILE
 RAMDISK_SRC = $(WORK_DIR)/build/$(NAME).ramdisk.c
 $(RAMDISK_SRC): $(diskfilelist)
 	python $(AM_HOME)/tools/gen-ramdisk.py $@ $^
@@ -94,7 +94,8 @@ CFLAGS   += -O2 -MMD -Wall -Werror $(INCFLAGS) \
             -D__PLATFORM__=$(PLATFORM) -D__PLATFORM_$(shell echo $(PLATFORM) | tr a-z A-Z | tr - _) \
             -DARCH_H=\"$(ARCH_H)\" \
             -fno-asynchronous-unwind-tables -fno-builtin -fno-stack-protector \
-            -Wno-main -U_FORTIFY_SOURCE -fvisibility=hidden
+            -Wno-main -U_FORTIFY_SOURCE -fvisibility=hidden \
+					  -ffreestanding
 CXXFLAGS +=  $(CFLAGS) -ffreestanding -fno-rtti -fno-exceptions
 ASFLAGS  += -MMD $(INCFLAGS)
 LDFLAGS  += -z noexecstack $(addprefix -T, $(LDSCRIPTS))

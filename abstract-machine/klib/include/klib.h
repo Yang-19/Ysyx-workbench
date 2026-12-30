@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdarg.h>
 #include <klib-macros.h>
-
+//#define __NATIVE_USE_KLIB__
 #ifdef __cplusplus
 extern "C" {
 #endif
