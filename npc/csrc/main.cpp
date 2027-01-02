@@ -1,50 +1,60 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
-#define MAX_rep 50 
+#include <signal.h>
+
 #include "Vtop.h"
 #include "verilated.h"
 #include "verilated_vcd_c.h"
+#include <nvboard.h>
+
+static volatile sig_atomic_t running = 1;
+
+void nvboard_bind_all_pins(TOP_NAME* top);
+
+static void stop_sim(int sig) {
+    running = 0;
+}
+
 int main(int argc, char** argv) {
     VerilatedContext* contextp = new VerilatedContext;
     contextp->commandArgs(argc, argv);
     contextp->traceEverOn(true);
 
-    Vtop* top = new Vtop{contextp};
+    Vtop* dut = new Vtop{contextp};
 
     // Initialize waveform tracing
     VerilatedVcdC* tfp = new VerilatedVcdC;
-    top->trace(tfp, 99);
+    dut->trace(tfp, 99);
     tfp->open("wave.vcd");
 
-    int count = 0;
+    // Initialize NVBoard
+    nvboard_bind_all_pins(dut);
+    nvboard_init();
 
-    while (!contextp->gotFinish() && count < MAX_rep) {
-        int a = rand() & 1;
-        int b = rand() & 1;
+    // Allow Ctrl+C to terminate simulation
+    signal(SIGINT, stop_sim);
 
-        top->a = a;
-        top->b = b;
+    while (running && !contextp->gotFinish()) {
+        nvboard_update();
 
-        top->eval();
+        dut->eval();
 
-        // Record current signal values
         tfp->dump(contextp->time());
 
-        printf("a = %d, b = %d, f = %d\n", a, b, top->f);
-        assert(top->f == (a ^ b));
+        assert(dut->f == (dut->a ^ dut->b));
 
-        // Advance simulation time
         contextp->timeInc(1);
-
-        count++;
     }
 
-    top->final();
-
+    // Release resources
+    dut->final();
     tfp->close();
+
+    nvboard_quit();
+
     delete tfp;
-    delete top;
+    delete dut;
     delete contextp;
 
     return 0;
